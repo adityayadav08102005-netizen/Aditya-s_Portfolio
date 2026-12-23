@@ -446,21 +446,42 @@ document.querySelectorAll('.btn-primary, .btn-outline').forEach(btn => {
 
 
 // ===== CONTACT FORM HANDLING =====
+// ===== CONTACT FORM HANDLING (Formspree) =====
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
-  contactForm.addEventListener('submit', (e) => {
+  contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = contactForm.querySelector('button[type="submit"]');
     const originalContent = btn.innerHTML;
 
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Sent!';
-    btn.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+
+    try {
+      const response = await fetch(contactForm.action, {
+        method: 'POST',
+        body: new FormData(contactForm),
+        headers: { Accept: 'application/json' }
+      });
+
+      if (response.ok) {
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Sent!';
+        btn.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
+        contactForm.reset();
+      } else {
+        throw new Error('Formspree returned ' + response.status);
+      }
+    } catch (err) {
+      btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Failed, try email';
+      btn.style.background = 'linear-gradient(135deg, #ef4444, #b91c1c)';
+      console.error(err);
+    }
 
     setTimeout(() => {
       btn.innerHTML = originalContent;
       btn.style.background = '';
-      contactForm.reset();
-    }, 2500);
+      btn.disabled = false;
+    }, 3000);
   });
 }
 
